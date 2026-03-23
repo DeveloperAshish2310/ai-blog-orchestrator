@@ -27,3 +27,8 @@ autoblog/credentials/*.json
 .DS_Store
 .idea/
 .vscode/
+
+
+# Test and Custom Files
+Ashish/
+test/

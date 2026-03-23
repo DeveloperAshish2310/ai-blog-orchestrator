@@ -1,0 +1,12 @@
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.env
+logs/
+output/
+autoblog.db
+autoblog.db-journal
+autoblog/credentials/*.json

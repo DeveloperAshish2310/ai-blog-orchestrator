@@ -317,10 +317,13 @@ async def run_pipeline() -> None:
             # 1. Save HTML copy locally
             filepath = _save_post_as_html(post, index=i + 1)
             saved_files.append(filepath)
-            
-            # 2. Publish to Blogger (scheduled for next slot)
-            publish_time = blogger_publisher.schedule_for_next_day(post, offset_index=i)
-            logger.info("Publishing/Scheduling {!r} for {}", post.title, publish_time)
+            # 2. Publish to Blogger
+            if settings.PUBLISH_MODE.upper() == "NOW":
+                publish_time = None
+                logger.info("Publishing LIVE right now: {!r}", post.title)
+            else:
+                publish_time = blogger_publisher.schedule_for_next_day(post, offset_index=i)
+                logger.info("Publishing/Scheduling {!r} for {}", post.title, publish_time)
             
             result = await blogger_publisher.publish_post(post, publish_time=publish_time)
             

@@ -64,6 +64,7 @@ class Settings(BaseSettings):
     PIPELINE_RUN_TIME: str = "23:00"          # 24-hr IST
     PUBLISH_START_TIME: str = "08:30"         # IST, next day
     PUBLISH_INTERVAL_MINUTES: int = 120       # gap between scheduled posts
+    PUBLISH_MODE: str = "SCHEDULE"            # 'SCHEDULE' or 'NOW'
 
     # ── Feature toggles ─────────────────────────────
     ENABLE_DEV_TO: bool = True

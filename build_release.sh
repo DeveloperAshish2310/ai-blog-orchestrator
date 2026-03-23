@@ -10,20 +10,13 @@ rm -f ${PROJECT_NAME}-*.zip
 
 echo "📦 Building new release: $ZIP_NAME"
 
-# Create the zip archive, explicitly excluding unnecessary/sensitive files
-zip -r $ZIP_NAME . -x \
-  ".git/*" \
-  "venv/*" \
-  "env/*" \
-  ".env" \
-  "output/*" \
-  "logs/*" \
-  "*.pyc" \
-  "*__pycache__/*" \
-  "*.db" \
-  "*.sqlite3" \
-  "*.db-journal" \
-  "autoblog/credentials/*.json" \
-  ".DS_Store"
+# Check if there are uncommitted changes
+if ! git diff-index --quiet HEAD --; then
+    echo "⚠️  WARNING: You have uncommitted changes. These won't be in the zip!"
+    echo "    Run 'git commit -a' first to include them."
+fi
+
+# Use git archive to natively build a clean zip (respects .gitignore natively)
+git archive --format=zip -o "$ZIP_NAME" HEAD
 
 echo "✅ Done! Your clean release archive is ready: $ZIP_NAME"

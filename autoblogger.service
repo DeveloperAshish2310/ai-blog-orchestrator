@@ -1,0 +1,25 @@
+[Unit]
+Description=AutoBlog Autonomous Publishing Agent
+After=network.target
+
+[Service]
+# User running the service (recommended instead of root)
+User=ashishserver
+Group=ashishserver
+
+# ⚠️ Change this to the exact path where autoblogger is cloned
+WorkingDirectory=/home/ashishserver/autoblogger
+
+# Point to your Python virtual environment
+Environment="PATH=/home/ashishserver/autoblogger/myprojectenv/bin"
+Environment="PYTHONUNBUFFERED=1"
+
+# Command to start the persistent APScheduler loop
+ExecStart=/home/ashishserver/autoblogger/myprojectenv/bin/python -m autoblog.main
+
+# Auto-restart if it crashes
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

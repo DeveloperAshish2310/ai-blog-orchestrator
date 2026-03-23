@@ -16,7 +16,8 @@ tenacity==9.0.0
 
 # ── NLP & text ──
 rapidfuzz==3.10.1
-textstat==0.7.4
+textstat==0.7.13
+setuptools
 
 # ── LLM (OpenAI-compatible SDK for DeepSeek / OpenRouter) ──
 openai==1.55.3

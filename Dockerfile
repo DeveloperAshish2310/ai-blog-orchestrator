@@ -1,33 +1,26 @@
-# ── Build stage ───────────────────────────────
-FROM python:3.12-slim AS base
+# Use an official, lightweight Python 3.12 image
+FROM python:3.12-slim
 
-# Prevent Python from writing .pyc / buffering stdout
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+# Set environment variables to ensure stable behavior
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
 
+# Set the working directory inside the container
 WORKDIR /app
 
-# Install system dependencies (needed by newspaper3k / lxml)
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-        gcc \
-        libxml2-dev \
-        libxslt1-dev \
-        libffi-dev \
-        && rm -rf /var/lib/apt/lists/*
+# Install build dependencies if needed for any Python packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    && rm -rf /var/lib/apt/lists/*
 
-# Install Python deps first (cache-friendly)
+# Copy only requirements first, to cache the pip install step
 COPY requirements.txt .
+
+# Install dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy application code
+# Copy the entire project into the container
 COPY . .
 
-# Create logs directory
-RUN mkdir -p /app/logs /app/credentials
-
-# Default command: start scheduler
+# By default, run the scheduler daemon
 CMD ["python", "-m", "autoblog.main"]
-
-# ── One-shot run ──────────────────────────────
-# docker run --env-file .env autoblog python -m autoblog.main --run-now

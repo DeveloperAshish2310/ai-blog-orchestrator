@@ -1,0 +1,15 @@
+version: '3.8'
+
+services:
+  autoblog:
+    build: .
+    container_name: autoblog_worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      # Map these folders to the host so you don't lose tokens/data if the container restarts
+      - ./autoblog/credentials:/app/autoblog/credentials
+      - ./output:/app/output
+      # Important to keep the local DB persistent
+      - ./autoblog.db:/app/autoblog.db

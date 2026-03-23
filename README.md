@@ -196,6 +196,20 @@ python -m pytest autoblog/tests/test_pipeline.py -v
 # 28 passed ✅
 ```
 
+## Test Blogger Credentials
+
+```bash
+python -m autoblog.modules.blogger_publisher
+```
+
+## Test By Running Pipeline Manually
+
+```bash
+python -m autoblog.main --run-now
+```
+
+
+
 ---
 
 ## 📋 How It Works
