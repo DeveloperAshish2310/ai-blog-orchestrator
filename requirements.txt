@@ -1,0 +1,54 @@
+# AutoBlog — Dependencies (pinned versions)
+# Install: pip install -r requirements.txt
+
+# ── Web scraping & data sources ──
+praw==7.7.1
+pytrends==4.9.2
+feedparser==6.0.11
+newspaper3k==0.2.8
+beautifulsoup4==4.12.3
+lxml==5.3.0
+
+# ── HTTP / async ──
+aiohttp==3.10.11
+requests==2.32.3
+tenacity==9.0.0
+
+# ── NLP & text ──
+rapidfuzz==3.10.1
+textstat==0.7.4
+
+# ── LLM (OpenAI-compatible SDK for DeepSeek / OpenRouter) ──
+openai==1.55.3
+
+# ── Google APIs (Blogger) ──
+google-api-python-client==2.155.0
+google-auth==2.36.0
+google-auth-oauthlib==1.2.1
+google-auth-httplib2==0.2.0
+
+# ── Telegram ──
+python-telegram-bot==21.7
+
+# ── Scheduling ──
+APScheduler==3.10.4
+
+# ── Database (PostgreSQL async driver + ORM) ──
+SQLAlchemy==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+
+# ── Config & validation ──
+pydantic==2.10.3
+pydantic-settings==2.6.1
+python-dotenv==1.0.1
+
+# ── Timezone ──
+pytz==2024.2
+
+# ── Logging ──
+loguru==0.7.3
+
+# ── Testing ──
+pytest==8.3.4
+pytest-asyncio==0.24.0

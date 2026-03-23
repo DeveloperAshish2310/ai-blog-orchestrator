@@ -1,0 +1,29 @@
+# Environments
+venv/
+env/
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Output files
+output/
+logs/
+*.log
+
+# Database
+autoblog.db
+autoblog.db-journal
+*.sqlite3
+
+# Google/Blogger Auth Credentials (Keep secret!)
+autoblog/credentials/*.json
+!autoblog/credentials/.gitkeep
+
+# IDEs / OS
+.DS_Store
+.idea/
+.vscode/
