@@ -141,15 +141,23 @@ def create_scheduler() -> AsyncIOScheduler:
 
 
 def start() -> None:
-    """Create, start the scheduler, and block."""
+    """Create, start the scheduler, start the bot, and block."""
     import asyncio
 
-    scheduler = create_scheduler()
-    scheduler.start()
-    logger.info("Scheduler running. Press Ctrl+C to exit.")
+    async def _async_start() -> None:
+        from autoblog.bot import start_telegram_bot
+
+        scheduler = create_scheduler()
+        scheduler.start()
+        logger.info("Scheduler running.")
+
+        await start_telegram_bot()
+        logger.info("Press Ctrl+C to exit.")
+
+        # Keep the event loop running forever
+        await asyncio.Event().wait()
 
     try:
-        asyncio.get_event_loop().run_forever()
+        asyncio.run(_async_start())
     except (KeyboardInterrupt, SystemExit):
-        scheduler.shutdown()
-        logger.info("Scheduler shut down cleanly")
+        logger.info("Scheduler / Bot shut down cleanly")

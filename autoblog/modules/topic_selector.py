@@ -151,13 +151,13 @@ def _score_topics(
 # Public API
 # ──────────────────────────────────────────────
 
-async def select(raw_topics: list[RawTopic]) -> list[SelectedTopic]:
+async def select(raw_topics: list[RawTopic], override_num_posts: int | None = None) -> list[SelectedTopic]:
     """
     Full selection pipeline:
       dedup → score → DB-filter → sample → categorise.
     Returns up to TOPICS_PER_RUN SelectedTopic objects.
     """
-    n = settings.TOPICS_PER_RUN
+    n = override_num_posts or settings.TOPICS_PER_RUN
     if not raw_topics:
         logger.warning("No raw topics to select from")
         return []
@@ -178,8 +178,8 @@ async def select(raw_topics: list[RawTopic]) -> list[SelectedTopic]:
             logger.debug("Skipping DB-duplicate: {!r}", topic.title)
 
     if not filtered:
-        logger.warning("All topics are DB-duplicates; taking top {} anyway", n)
-        filtered = scored[:n]
+        logger.warning("All harvested topics are already DB-duplicates! Skipping run to prevent duplicate posts.")
+        return []
 
     # Step 4: Random N from top-20
     pool = filtered[:20]

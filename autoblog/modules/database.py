@@ -347,3 +347,22 @@ async def get_run_stats(days: int = 7) -> dict[str, Any]:
             sum(r.duration_seconds for r in rows) / len(rows) if rows else 0
         ),
     }
+
+async def get_recent_errors(days: int = 7) -> list[dict]:
+    """Get the list of errors from recent run logs."""
+    cutoff = datetime.utcnow() - timedelta(days=days)
+    async with async_session_factory() as session:
+        result = await session.execute(
+            select(RunLogRow.errors).where(RunLogRow.run_date >= cutoff).order_by(RunLogRow.run_date.desc())
+        )
+        rows = result.scalars().all()
+
+    all_errors = []
+    for error_str in rows:
+        if error_str and error_str != "[]":
+            try:
+                err_list = json.loads(error_str)
+                all_errors.extend(err_list)
+            except Exception:
+                pass
+    return all_errors

@@ -129,8 +129,8 @@ def schedule_for_next_day(post: SEOOptimizedPost, offset_index: int = 0) -> date
 # ──────────────────────────────────────────────
 
 @retry(
-    stop=stop_after_attempt(3),
-    wait=wait_exponential(multiplier=2, min=5, max=30),
+    stop=stop_after_attempt(5),
+    wait=wait_exponential(multiplier=2, min=5, max=60),
     retry=retry_if_exception_type(Exception),
     reraise=True,
 )
@@ -157,37 +157,26 @@ async def publish_post(
             body["published"] = publish_time.isoformat()
             body["status"] = "SCHEDULED"
 
-        try:
-            result = service.posts().insert(
+        result = service.posts().insert(
+            blogId=blog_id,
+            body=body,
+            isDraft=bool(publish_time),
+        ).execute()
+
+        # If scheduled, publish at the right time
+        if publish_time and result.get("id"):
+            service.posts().publish(
                 blogId=blog_id,
-                body=body,
-                isDraft=bool(publish_time),
+                postId=result["id"],
+                publishDate=publish_time.isoformat(),
             ).execute()
 
-            # If scheduled, publish at the right time
-            if publish_time and result.get("id"):
-                service.posts().publish(
-                    blogId=blog_id,
-                    postId=result["id"],
-                    publishDate=publish_time.isoformat(),
-                ).execute()
-
-            return BloggerResult(
-                post_id=result.get("id", ""),
-                post_url=result.get("url", ""),
-                status=result.get("status", "UNKNOWN"),
-                published_at=result.get("published"),
-            )
-
-        except Exception as exc:
-            error_msg = str(exc)
-            logger.error("Blogger API error: {}", error_msg)
-            return BloggerResult(
-                post_id="",
-                post_url="",
-                status="ERROR",
-                error=error_msg,
-            )
+        return BloggerResult(
+            post_id=result.get("id", ""),
+            post_url=result.get("url", ""),
+            status=result.get("status", "UNKNOWN"),
+            published_at=result.get("published"),
+        )
 
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(None, _publish)

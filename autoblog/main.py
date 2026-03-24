@@ -181,7 +181,7 @@ def _save_post_as_html(post: SEOOptimizedPost, index: int) -> Path:
     return blogger_file
 
 
-async def run_pipeline() -> None:
+async def run_pipeline(override_num_posts: int | None = None) -> None:
     """
     Full pipeline: harvest → select → research → write → humanize → SEO → save as HTML.
     Each stage is wrapped in error handling so partial failures don't crash the run.
@@ -223,7 +223,7 @@ async def run_pipeline() -> None:
 
     # ── Step 2: Select topics ────────────────────────
     try:
-        selected = await topic_selector.select(raw_topics)
+        selected = await topic_selector.select(raw_topics, override_num_posts=override_num_posts)
         logger.info("Selected {} topics", len(selected))
         await notify.topics_selected(selected)
     except Exception as exc:
@@ -386,6 +386,75 @@ async def run_pipeline() -> None:
     for f in saved_files:
         logger.info("  📄 {}", f)
     logger.info("=" * 60)
+
+
+async def retry_failed_drafts(post_id: int | None = None) -> None:
+    """Find DRAFT posts in the DB and try publishing them again to Blogger.
+       If post_id is specified, only that specific draft is retried.
+    """
+    from autoblog.modules import database as db
+    from autoblog.modules import blogger_publisher
+    from autoblog.modules import telegram_notifier as notify
+    from autoblog.models.schemas import PostStatus
+    from autoblog.models.schemas import SEOOptimizedPost, SEOData, SelectedTopic, ResearchData, TopicSource
+    import json
+    
+    drafts = await db.get_unpublished_posts()
+    only_drafts = [p for p in drafts if p.status == PostStatus.DRAFT.value]
+    
+    if post_id is not None:
+        only_drafts = [p for p in only_drafts if p.id == post_id]
+    
+    if not only_drafts:
+        await notify.error_alert("republish", "No failed drafts found matching that criteria to rescue.")
+        return
+        
+    logger.info("Retrying {} failed drafts...", len(only_drafts))
+    
+    for i, draft in enumerate(only_drafts):
+        try:
+            dummy_topic = SelectedTopic(title=draft.title, source=TopicSource.GOOGLE_TRENDS, score=1.0)
+            dummy_research = ResearchData(topic_title=draft.title)
+            
+            seo_post = SEOOptimizedPost(
+                id=draft.id,
+                title=draft.title,
+                content_html=draft.content_html,
+                word_count=draft.word_count,
+                topic=dummy_topic,
+                research=dummy_research,
+                seo=SEOData(
+                    seo_title=draft.title[:69],
+                    tags=json.loads(draft.tags) if draft.tags else [],
+                    slug=draft.slug or ""
+                )
+            )
+            
+            if settings.PUBLISH_MODE.upper() == "NOW":
+                publish_time = None
+            else:
+                publish_time = blogger_publisher.schedule_for_next_day(seo_post, offset_index=i)
+                
+            result = await blogger_publisher.publish_post(seo_post, publish_time=publish_time)
+            
+            if result.status == "ERROR":
+                raise RuntimeError(f"Blogger API Error: {result.error}")
+                
+            if publish_time:
+                await db.update_post_scheduled(
+                    post_id=draft.id,
+                    blogger_post_id=result.post_id,
+                    blogger_url=result.post_url,
+                    scheduled_at=publish_time
+                )
+                await notify.post_scheduled(seo_post, publish_time, result)
+            else:
+                await db.update_post_published(post_id=draft.id)
+                await notify.post_published(seo_post.title, result.post_url, seo_post.seo.tags)
+                
+        except Exception as exc:
+            logger.error("Failed to republish {!r}: {}", draft.title, exc)
+            await notify.error_alert("republish_retry", f"{draft.title}: {exc}")
 
 
 def main() -> None:
